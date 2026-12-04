@@ -15,6 +15,13 @@ function limiter(req, res, next) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 600000)) hits.delete(k); }, 600000).unref();
 app.use(express.json({ limit: '100kb' }));
+const { AsyncLocalStorage } = require('async_hooks');
+const langStore = new AsyncLocalStorage();
+app.use((req, res, next) => langStore.run(req.get('x-lang'), next));
+const LANG_RULES = {
+  kk: ' ВАЖНО: все тексты ответа пиши на казахском языке, даже если выше сказано иначе. Ключи JSON не переводи, photoQuery пиши по-русски.',
+  en: ' ВАЖНО: все тексты ответа пиши на английском языке, даже если выше сказано иначе. Ключи JSON не переводи, photoQuery пиши по-русски.'
+};
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(['/api/route', '/api/place', '/api/chat', '/api/tips'], limiter);
 
@@ -30,7 +37,7 @@ async function askClaude(messages, system, maxTokens = 2500) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
+            systemInstruction: { parts: [{ text: system + (LANG_RULES[langStore.getStore()] || '') }] },
       contents: list.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
       generationConfig: {
         maxOutputTokens: maxTokens + 6000,
