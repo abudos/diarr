@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Казахстан с ИИ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<!-- ГЛАВНАЯ -->
+<section id="s-home" class="on">
+  <div class="hero"><h1>Открой Казахстан вместе с ИИ</h1><p>Расскажи о своих предпочтениях, и мы создадим идеальное путешествие для тебя.</p></div>
+
+  <div class="card"><h2>1. Какой у тебя бюджет?</h2>
+    <div class="chips" id="q-budget"></div>
+    <div class="row"><input type="number" id="budget-own" min="1" placeholder="Своя сумма, ₸"></div></div>
+
+  <div class="card"><h2>2. Откуда начинается путешествие?</h2>
+    <input type="text" id="start" placeholder="Город, посёлок или конкретное место (например, аэропорт Астаны)"></div>
+
+  <div class="card"><h2>3. Сколько времени ты готов потратить?</h2>
+    <p class="mut" style="margin:0 0 8px">Нужна только короткая прогулка перед выездом или вылетом? Собери её в <a href="#walk" id="to-walk" style="color:var(--ac)">конструкторе прогулки</a> ниже. Свою длительность можно указать и в часах.</p>
+    <div class="chips" id="q-time"></div>
+    <div class="row"><input type="text" id="time-own" placeholder="Своя длительность (например, 5 дней)"></div></div>
+
+  <div class="card"><h2>4. Какие у тебя интересы?</h2><div class="chips" id="q-int"></div></div>
+
+  <button class="btn big" id="go">Создать мой маршрут</button>
+  <div id="route"></div>
+
+  <div class="card" style="margin-top:22px" id="walk">
+    <h2>Культурная прогулка перед отъездом</h2>
+    <p class="mut" style="margin:0 0 12px">Выбери площадки, укажи лимит времени и узнай, успеешь ли обойти их до отъезда. Переход между соседними остановками — 5 минут.</p>
+    <label class="mut">Лимит времени, минут (целое число &gt; 0)</label>
+    <input type="number" id="limit" min="1" step="1" value="50">
+    <div class="stops" id="stops" style="margin-top:12px"></div>
+    <div id="walkres"></div>
+  </div>
+</section>
+
+<!-- ИИ-ПОМОЩНИК -->
+<section id="s-chat">
+  <div class="hero"><h1>Твой ИИ-помощник</h1><p>Задай любой вопрос о Казахстане и получи подробный ответ.</p></div>
+  <div class="card"><div id="chatlog"><div class="bubble a">Сәлем! Спроси про города, историю, кухню, транспорт или места для отдыха.</div></div>
+    <div class="row"><input type="text" id="chatin" placeholder="Напиши вопрос…"><button class="btn" id="chatsend">Отправить</button></div></div>
+</section>
+
+<!-- ИССЛЕДОВАТЬ -->
+<section id="s-explore">
+  <div class="hero"><h1>Исследовать Казахстан</h1><p>Введи название места — получишь карточку и точку на карте.</p></div>
+  <div class="card"><div class="row" style="margin-top:0"><input type="text" id="place" placeholder="Чарынский каньон, Каинды, Медеу, Бурабай…"><button class="btn" id="findbtn">Найти</button></div>
+    <div class="chips" style="margin-top:10px" id="ex"></div></div>
+  <div id="place-out"></div>
+</section>
+</main>
+
+<nav>
+  <button data-t="home" class="on" aria-label="Главная"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Главная</button>
+  <button data-t="chat" aria-label="ИИ-помощник"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4M12 17h.01"/></svg>ИИ-помощник</button>
+  <button data-t="explore" aria-label="Исследовать"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>Исследовать</button>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
