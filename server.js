@@ -19,7 +19,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(['/api/route', '/api/place', '/api/chat', '/api/tips'], limiter);
 
 const KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const PORT = process.env.PORT || 3000;
 
 async function askClaude(messages, system, maxTokens = 2500) {
