@@ -18,20 +18,32 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(['/api/route', '/api/place', '/api/chat', '/api/tips'], limiter);
 
-const KEY = process.env.ANTHROPIC_API_KEY;
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+const KEY = process.env.GEMINI_API_KEY;
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const PORT = process.env.PORT || 3000;
 
 async function askClaude(messages, system, maxTokens = 2500) {
-  if (!KEY) throw new Error('На сервере не задан ANTHROPIC_API_KEY (см. .env.example).');
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  if (!KEY) throw new Error('На сервере не задан GEMINI_API_KEY.');
+  let list = messages;
+  while (list.length && list[0].role === 'assistant') list = list.slice(1);
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages })
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: list.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: {
+        maxOutputTokens: maxTokens + 6000,
+        ...(system === SYS_JSON ? { responseMimeType: 'application/json' } : {})
+      }
+    })
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || 'Ошибка API: ' + r.status);
-  return (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  const parts = d.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter(p => !p.thought).map(p => p.text || '').join('');
+  if (!text) throw new Error('ИИ не дал ответа, попробуйте ещё раз.');
+  return text;
 }
 async function askJson(prompt, max) {
   for (let i = 0; i < 2; i++) {
