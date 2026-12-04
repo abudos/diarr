@@ -34,6 +34,7 @@ async function askClaude(messages, system, maxTokens = 2500) {
       contents: list.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
       generationConfig: {
         maxOutputTokens: maxTokens + 6000,
+                thinkingConfig: { thinkingLevel: 'low' },
         ...(system === SYS_JSON ? { responseMimeType: 'application/json' } : {})
       }
     })
