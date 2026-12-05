@@ -108,8 +108,13 @@ app.post('/api/chat', wrap(async b => {
 }));
 
 app.post('/api/tips', wrap(async b => {
-  const prompt = `Гость идёт по плану: ${str(b.plan, 300)}; занято ${Number(b.used) || 0} из ${Number(b.limit) || 0} минут. Дай 2–3 коротких совета на русском: как использовать время и успеть к отъезду.`;
-  return { text: await askClaude([{ role: 'user', content: prompt }], 'Ты помощник туриста в Казахстане. Отвечай кратко по-русски.', 500) };
+  const prompt = `Гость идёт по плану: ${str(b.plan, 300)}; занято ${Number(b.used) || 0} из ${Number(b.limit) || 0} минут. Дай 2–3 коротких совета: как использовать время и успеть к отъезду. Только обычный текст, каждый совет с новой строки. Без JSON и markdown.`;
+  let text = await askClaude([{ role: 'user', content: prompt }], 'Ты помощник туриста в Казахстане. Отвечай кратко, обычным текстом.', 500);
+  try {
+    const j = parseJson(text);
+    if (Array.isArray(j.tips)) text = j.tips.map(t => '• ' + t).join('\n');
+  } catch (e) { /* это уже обычный текст */ }
+  return { text };
 }));
 
 // Фото из Википедии (ключ не нужен), с кэшем
