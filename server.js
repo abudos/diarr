@@ -19,8 +19,9 @@ const { AsyncLocalStorage } = require('async_hooks');
 const langStore = new AsyncLocalStorage();
 app.use((req, res, next) => langStore.run(req.get('x-lang'), next));
 const LANG_RULES = {
-  kk: ' ВАЖНО: все тексты ответа пиши на казахском языке, даже если выше сказано иначе. Ключи JSON не переводи, photoQuery пиши по-русски.',
-  en: ' ВАЖНО: все тексты ответа пиши на английском языке, даже если выше сказано иначе. Ключи JSON не переводи, photoQuery пиши по-русски.'
+  kk: ' ВАЖНО: все тексты ответа пиши на казахском языке, даже если выше сказано иначе.',
+  en: ' ВАЖНО: все тексты ответа пиши на английском языке, даже если выше сказано иначе.'
+};
 };
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(['/api/route', '/api/place', '/api/chat', '/api/tips'], limiter);
@@ -70,7 +71,7 @@ const wrap = fn => async (req, res) => {
 };
 const str = (v, n = 300) => String(v == null ? '' : v).slice(0, n);
 
-const SYS_JSON = 'Ты эксперт по туризму в Казахстане. Отвечай ТОЛЬКО валидным JSON без пояснений и markdown, на русском языке. Не выдумывай факты: если не уверен, так и пиши. Цены — примерные, в тенге.';
+const SYS_JSON = 'Ты эксперт по туризму в Казахстане. Отвечай ТОЛЬКО валидным JSON без пояснений и markdown, на русском языке. Не выдумывай факты: если не уверен, так и пиши. Цены — примерные, в тенге.Ключи JSON не переводи, значения photoQuery пиши по-русски.';
 
 app.post('/api/route', wrap(async b => {
   const budget = str(b.budget, 60), start = str(b.start, 100), time = str(b.time, 60);
