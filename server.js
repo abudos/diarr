@@ -22,31 +22,31 @@ const LANG_RULES = {
   kk: ' ВАЖНО: все тексты ответа пиши на казахском языке, даже если выше сказано иначе.',
   en: ' ВАЖНО: все тексты ответа пиши на английском языке, даже если выше сказано иначе.'
 };
-};
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(['/api/route', '/api/place', '/api/chat', '/api/tips'], limiter);
 
 const KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+const FALLBACK = 'gemini-flash-latest';
 const PORT = process.env.PORT || 3000;
 
 async function askClaude(messages, system, maxTokens = 2500) {
   if (!KEY) throw new Error('На сервере не задан GEMINI_API_KEY.');
   let list = messages;
   while (list.length && list[0].role === 'assistant') list = list.slice(1);
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
-    body: JSON.stringify({
-            systemInstruction: { parts: [{ text: system + (LANG_RULES[langStore.getStore()] || '') }] },
-      contents: list.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: {
-        maxOutputTokens: maxTokens + 6000,
-                thinkingConfig: { thinkingLevel: 'low' },
-        ...(system === SYS_JSON ? { responseMimeType: 'application/json' } : {})
-      }
-    })
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system + (LANG_RULES[langStore.getStore()] || '') }] },
+    contents: list.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: maxTokens + 6000, ...(system === SYS_JSON ? { responseMimeType: 'application/json' } : {}) }
   });
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body
+  });
+  let r = await call(MODEL);
+  if (r.status === 429 || r.status === 503) {
+    await new Promise(ok => setTimeout(ok, 2000));
+    r = await call(FALLBACK);
+  }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || 'Ошибка API: ' + r.status);
   const parts = d.candidates?.[0]?.content?.parts || [];
@@ -71,7 +71,7 @@ const wrap = fn => async (req, res) => {
 };
 const str = (v, n = 300) => String(v == null ? '' : v).slice(0, n);
 
-const SYS_JSON = 'Ты эксперт по туризму в Казахстане. Отвечай ТОЛЬКО валидным JSON без пояснений и markdown, на русском языке. Не выдумывай факты: если не уверен, так и пиши. Цены — примерные, в тенге.Ключи JSON не переводи, значения photoQuery пиши по-русски.';
+const SYS_JSON = 'Ты эксперт по туризму в Казахстане. Отвечай ТОЛЬКО валидным JSON без пояснений и markdown, на русском языке. Не выдумывай факты: если не уверен, так и пиши. Цены — примерные, в тенге. Ключи JSON не переводи, значения photoQuery пиши по-русски.';
 
 app.post('/api/route', wrap(async b => {
   const budget = str(b.budget, 60), start = str(b.start, 100), time = str(b.time, 60);
